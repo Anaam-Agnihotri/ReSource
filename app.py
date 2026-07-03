@@ -39,9 +39,15 @@ waste_advice = {
 def result():
     waste_item = request.form['waste_item'].lower()
     
-    if waste_item in waste_advice:
-        advice  = waste_advice[waste_item]["advice"]
-        icon = waste_advice[waste_item]["icon"]
+    matched_key = None
+    for key in waste_advice:
+        if key in waste_item:
+            matched_key = key
+            break
+    
+    if matched_key:
+        advice  = waste_advice[matched_key]["advice"]
+        icon = waste_advice[matched_key]["icon"]
     else:
         advice = "We don't have specific advice for this item yet, but as a general rule: if it's organic and no longer edible, composting is usually a safe bet."
         icon = "❓"
