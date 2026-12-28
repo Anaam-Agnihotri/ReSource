@@ -1,4 +1,6 @@
 from flask import Flask, render_template, request
+import re
+from ai import suggest
 
 app = Flask(__name__)
 
@@ -7,16 +9,16 @@ def home():
     return render_template('index.html')
     
 waste_advice = {
-    "rice": {"advice": "This still looks consumable! Consider donating it to someone in need or feeding it to stray animals nearby.", "icon": "🍚"},
-    "bread": {"advice": "This still looks consumable! Consider donating it to someone in need or feeding it to stray animals nearby.", "icon": "🍚"},
-    "roti": {"advice": "This still looks consumable! Consider donating it to someone in need or feeding it to stray animals nearby.", "icon": "🍚"},
-    "chapati": {"advice": "This still looks consumable! Consider donating it to someone in need or feeding it to stray animals nearby.", "icon": "🍚"},
-    "dal": {"advice": "This still looks consumable! Consider donating it to someone in need or feeding it to stray animals nearby.", "icon": "🍚"},
-    "curry": {"advice": "This still looks consumable! Consider donating it to someone in need or feeding it to stray animals nearby.", "icon": "🍚"},
-    "milk": {"advice": "This still looks consumable! Consider donating it to someone in need or feeding it to stray animals nearby.", "icon": "🍚"},
-    "paneer": {"advice": "This still looks consumable! Consider donating it to someone in need or feeding it to stray animals nearby.", "icon": "🍚"},
-    "sabzi": {"advice": "This still looks consumable! Consider donating it to someone in need or feeding it to stray animals nearby.", "icon": "🍚"},
-    "leftover food": {"advice": "This still looks consumable! Consider donating it to someone in need or feeding it to stray animals nearby.", "icon": "🍚"},
+    "rice": {"advice": "If it is still fresh, share it with someone in need. If it smells off or has mould, do not eat or donate it.", "icon": "🍚"},
+    "bread": {"advice": "If it is still fresh, share it with someone in need. If it smells off or has mould, do not eat or donate it.", "icon": "🍚"},
+    "roti": {"advice": "If it is still fresh, share it with someone in need. If it smells off or has mould, do not eat or donate it.", "icon": "🍚"},
+    "chapati": {"advice": "If it is still fresh, share it with someone in need. If it smells off or has mould, do not eat or donate it.", "icon": "🍚"},
+    "dal": {"advice": "If it is still fresh, share it with someone in need. If it smells off or has mould, do not eat or donate it.", "icon": "🍚"},
+    "curry": {"advice": "If it is still fresh, share it with someone in need. If it smells off or has mould, do not eat or donate it.", "icon": "🍚"},
+    "milk": {"advice": "If it is still fresh, share it with someone in need. If it smells off or has mould, do not eat or donate it.", "icon": "🍚"},
+    "paneer": {"advice": "If it is still fresh, share it with someone in need. If it smells off or has mould, do not eat or donate it.", "icon": "🍚"},
+    "sabzi": {"advice": "If it is still fresh, share it with someone in need. If it smells off or has mould, do not eat or donate it.", "icon": "🍚"},
+    "leftover food": {"advice": "If it is still fresh, share it with someone in need. If it smells off or has mould, do not eat or donate it.", "icon": "🍚"},
     "banana peel": {"advice": "Great candidate for composting. Mix with dry leaves or soil in a compost bin — in a few weeks it'll become nutrient-rich fertilizer.", "icon": "🌱"},
     "vegetable peels": {"advice": "Great candidate for composting. Mix with dry leaves or soil in a compost bin — in a few weeks it'll become nutrient-rich fertilizer.", "icon": "🌱"},
     "eggshells": {"advice": "Great candidate for composting. Crush them up and mix into your compost bin — they add calcium to the soil.", "icon": "🌱"},
@@ -37,22 +39,24 @@ waste_advice = {
 
 @app.route('/result', methods=['POST'])
 def result():
-    waste_item = request.form['waste_item'].lower()
-    
-    matched_key = None
+    waste_item = request.form['waste_item'].strip().lower()
+
+    match = None
     for key in waste_advice:
-        if key in waste_item:
-            matched_key = key
+        if re.search(rf"\b{key}s?\b", waste_item):
+            match = waste_advice[key]
             break
-    
-    if matched_key:
-        advice  = waste_advice[matched_key]["advice"]
-        icon = waste_advice[matched_key]["icon"]
-    else:
-        advice = "We don't have specific advice for this item yet, but as a general rule: if it's organic and no longer edible, composting is usually a safe bet."
-        icon = "❓"
-        
-    return render_template('result.html',waste_item=waste_item, advice=advice, icon=icon)
+
+    advice = suggest(waste_item)
+    icon = match["icon"] if match else "♻"
+
+    if not advice:
+        if match:
+            advice = match["advice"]
+        else:
+            advice = "No specific advice for this item yet. Check with a local recycling centre."
+
+    return render_template('result.html', waste_item=waste_item, advice=advice, icon=icon)
 
 if __name__ == '__main__':
     app.run(debug=True)
