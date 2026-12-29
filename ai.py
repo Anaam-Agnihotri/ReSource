@@ -1,7 +1,8 @@
 import os
-from groq import Groq
+from google import genai
+from google.genai import types
 
-MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
+MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 PROMPT = (
     "You are a waste reduction assistant. Suggest safe ways to reuse, recycle, "
     "repurpose, compost or regrow the item. Never suggest eating or donating food "
@@ -11,14 +12,13 @@ PROMPT = (
 
 def suggest(item):
     try:
-        res = Groq(timeout=15, max_retries=1).chat.completions.create(
+        client = genai.Client(http_options=types.HttpOptions(timeout=15000))
+        res = client.models.generate_content(
             model=MODEL,
-            messages=[{"role": "system", "content": PROMPT},
-                      {"role": "user", "content": item[:200]}],
-            reasoning_effort="low",
-            max_completion_tokens=800,
+            contents=item[:200],
+            config=types.GenerateContentConfig(system_instruction=PROMPT),
         )
-        return res.choices[0].message.content
+        return res.text
     except Exception as e:
-        print(f"Groq error: {e}")
+        print(f"Gemini error: {e}")
         return None
